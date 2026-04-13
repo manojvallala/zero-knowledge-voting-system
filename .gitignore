@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+frontend/node_modules/
+
+# Environment
+.env
+.env.local
+
+# Build artifacts
+artifacts/
+cache/
+build/
+deployments/
+frontend/dist/
+frontend/.vite/
+
+# Circuit artifacts (large files — store in IPFS or separate repo)
+*.ptau
+*.r1cs
+*.sym
+*.wasm
+*.zkey
+
+# Keep the circuit source and generated Solidity verifier
+!circuits/**/*.circom
+!contracts/Groth16Verifier.sol
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.swp
+
+# Logs
+*.log
+npm-debug.log*

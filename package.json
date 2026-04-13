@@ -1,0 +1,29 @@
+{
+  "name": "zkvote",
+  "version": "1.0.0",
+  "description": "Secure E-Voting System using Zero-Knowledge Proofs (zk-SNARKs) and Soulbound Tokens",
+  "private": true,
+  "scripts": {
+    "compile": "npx hardhat compile",
+    "test": "npx hardhat test",
+    "deploy:local": "npx hardhat run scripts/deploy.js --network localhost",
+    "deploy:mumbai": "npx hardhat run scripts/deploy.js --network mumbai",
+    "node": "npx hardhat node",
+    "circuit": "bash scripts/buildCircuit.sh",
+    "proof-service": "node scripts/proofService.js",
+    "frontend:dev": "cd frontend && npm run dev",
+    "frontend:build": "cd frontend && npm run build"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^4.0.0",
+    "dotenv": "^16.3.1",
+    "hardhat": "^2.19.4"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "^5.0.1",
+    "circomlibjs": "^0.1.7",
+    "cors": "^2.8.6",
+    "express": "^5.2.1",
+    "snarkjs": "^0.7.3"
+  }
+}
