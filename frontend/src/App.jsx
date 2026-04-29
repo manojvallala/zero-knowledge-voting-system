@@ -8,6 +8,10 @@ import {
   TxConfirmed,
   Header,
 } from "./components/index.jsx";
+import HowItWorks from "./components/HowItWorks.jsx";
+import Dashboard from "./components/Dashboard.jsx";
+import SecurityPanel from "./components/SecurityPanel.jsx";
+import AdminPanel from "./components/AdminPanel.jsx";
 import ZKVOTE_ABI from "./abis/ZKVote.json";
 import SBT_ABI from "./abis/SoulboundToken.json";
 import DEPLOYMENTS from "./deployments.json";
@@ -122,6 +126,7 @@ function formatWalletError(err) {
 
 export default function App() {
   const [screen, setScreen] = useState(SCREENS.CONNECT);
+  const [activeTab, setActiveTab] = useState("vote");
 
   const [provider, setProvider] = useState(null);
   const [signer, setSigner] = useState(null);
@@ -388,15 +393,28 @@ export default function App() {
     setScreen(SCREENS.RESULTS);
   }, [network, provider]);
 
+  const isAdmin = walletAddr?.toLowerCase() === DEPLOYMENTS.deployer?.toLowerCase();
+
   return (
     <div className="app">
-      <Header walletAddr={walletAddr} chainId={chainId} nullifier={nullifier} />
+      <Header
+          walletAddr={walletAddr}
+          chainId={chainId}
+          nullifier={nullifier}
+          activeTab={activeTab}
+          onTabChange={(tab) => {
+            setActiveTab(tab);
+            if(tab==="results") loadResults();
+            else if(tab==="vote") setScreen(SCREENS.BALLOT);
+          }}
+          isAdmin={isAdmin}
+        />
 
-      {screen === SCREENS.CONNECT && (
+      {screen === SCREENS.CONNECT && activeTab === "vote" && (
         <ConnectWallet onConnect={connectWallet} />
       )}
 
-      {screen === SCREENS.BALLOT && (
+      {screen !== SCREENS.CONNECT && activeTab === "vote" && screen === SCREENS.BALLOT && (
         <Ballot
           electionName={electionName}
           candidates={candidates}
@@ -411,11 +429,11 @@ export default function App() {
         />
       )}
 
-      {screen === SCREENS.PROVING && (
+      {activeTab === "vote" && screen === SCREENS.PROVING && (
         <ProofGenerator logs={proofLogs} error={txError} />
       )}
 
-      {screen === SCREENS.CONFIRMED && (
+      {activeTab === "vote" && screen === SCREENS.CONFIRMED && (
         <TxConfirmed
           electionName={electionName}
           chainId={chainId}
@@ -426,13 +444,36 @@ export default function App() {
         />
       )}
 
-      {screen === SCREENS.RESULTS && (
+      {(activeTab === "results" || (activeTab === "vote" && screen === SCREENS.RESULTS)) && (
         <Results
           electionName={electionName}
           results={results}
           candidates={candidates}
-          onBack={() => setScreen(SCREENS.BALLOT)}
+          onBack={() => { setScreen(SCREENS.BALLOT); setActiveTab("vote"); }}
         />
+      )}
+
+      {activeTab === "security" && screen !== SCREENS.CONNECT && (
+        <SecurityPanel provider={provider} />
+      )}
+
+      {activeTab === "learn" && (
+        <HowItWorks />
+      )}
+
+      {activeTab === "admin" && screen !== SCREENS.CONNECT && (
+        <AdminPanel provider={provider} signer={signer} walletAddr={walletAddr} />
+      )}
+
+      {screen === SCREENS.CONNECT && activeTab !== "vote" && (
+        <div className="screen" style={{textAlign:"center",padding:60}}>
+          <div style={{fontSize:48,marginBottom:16}}>🔌</div>
+          <h2>Connect Your Wallet First</h2>
+          <p className="muted">Please connect MetaMask to access this section.</p>
+          <button className="btn btn-primary btn-lg" style={{marginTop:20}} onClick={()=>{setActiveTab("vote");}}>
+            ← Back to Connect
+          </button>
+        </div>
       )}
     </div>
   );

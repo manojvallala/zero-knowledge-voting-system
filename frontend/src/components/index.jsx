@@ -1,251 +1,229 @@
-export function Header({ walletAddr, chainId }) {
-  const chains = { 80001: "Polygon Mumbai", 137: "Polygon", 1: "Ethereum", 31337: "Localhost" };
-
+export function Header({ walletAddr, chainId, activeTab, onTabChange, isAdmin }) {
+  const chains = { 80001:"Polygon Mumbai",137:"Polygon",1:"Ethereum",31337:"Localhost" };
+  const tabs = [
+    { id:"vote", label:"🗳 Vote" },
+    { id:"results", label:"📊 Results" },
+    { id:"security", label:"🔐 Security" },
+    { id:"learn", label:"📚 Learn" },
+    ...(isAdmin ? [{ id:"admin", label:"⚙️ Admin" }] : []),
+  ];
   return (
-    <header className="header">
-      <div className="header-left">
-        <span className="logo">ZK</span>
-        <div>
-          <div className="header-title">ZKVote</div>
-          <div className="header-sub">Zero-Knowledge Secure E-Voting</div>
+    <div>
+      <header className="header">
+        <div className="header-left">
+          <div className="logo">ZK</div>
+          <div>
+            <div className="header-title">ZKVote</div>
+            <div className="header-sub">Zero-Knowledge Secure E-Voting</div>
+          </div>
         </div>
-      </div>
-      <div className="header-right">
-        {chainId && <span className="badge badge-green">{chains[chainId] || `Chain ${chainId}`}</span>}
-        {walletAddr
-          ? <span className="badge badge-purple">{walletAddr.slice(0, 6)}...{walletAddr.slice(-4)}</span>
-          : <span className="badge badge-gray">Not connected</span>}
-      </div>
-    </header>
+        <div className="header-right">
+          {chainId && <span className="badge badge-green">{chains[chainId]||`Chain ${chainId}`}</span>}
+          {walletAddr
+            ? <span className="badge badge-purple">🦊 {walletAddr.slice(0,6)}...{walletAddr.slice(-4)}</span>
+            : <span className="badge badge-gray">Not connected</span>}
+        </div>
+      </header>
+      {walletAddr && (
+        <nav className="nav-tabs">
+          {tabs.map(t => (
+            <button key={t.id} className={`nav-tab${activeTab===t.id?" active":""}`} onClick={()=>onTabChange(t.id)}>
+              {t.label}
+            </button>
+          ))}
+        </nav>
+      )}
+    </div>
   );
 }
 
 export function ConnectWallet({ onConnect }) {
   return (
-    <div className="screen screen-center">
-      <div className="connect-icon">[]</div>
-      <h2>Connect your wallet to vote</h2>
-      <p className="muted">
-        Your wallet holds your Soulbound Token (SBT), a non-transferable proof that
-        you are a registered voter. Your identity is <strong>never</strong> revealed
-        to the blockchain. Only a zero-knowledge proof of eligibility is submitted.
-      </p>
-      <button className="btn btn-primary btn-lg" onClick={onConnect}>
-        Connect MetaMask
+    <div className="connect-hero">
+      <div className="connect-icon">🗳️</div>
+      <h2>Zero-Knowledge Secure Voting</h2>
+      <p>Your identity is <strong style={{color:"#a78bfa"}}>never</strong> revealed to the blockchain. A Groth16 ZK proof proves your eligibility without exposing who you are.</p>
+      <div className="connect-features">
+        <div className="feature-chip"><span>🔒</span><span>zk-SNARK Groth16</span></div>
+        <div className="feature-chip"><span>🪙</span><span>Soulbound Token Identity</span></div>
+        <div className="feature-chip"><span>⛓️</span><span>On-chain Verification</span></div>
+        <div className="feature-chip"><span>🌳</span><span>Poseidon Merkle Tree</span></div>
+      </div>
+      <button className="btn btn-primary btn-lg" onClick={onConnect} id="connect-metamask-btn">
+        🦊 Connect MetaMask
       </button>
-      <p className="hint">You must have a Soulbound Token issued by the electoral authority.</p>
+      <p className="hint">You need a Soulbound Token (SBT) issued by the electoral authority to vote.</p>
     </div>
   );
 }
 
-export function Ballot({
-  electionName,
-  candidates,
-  isRegisteredVoter,
-  selected,
-  onSelect,
-  onSubmit,
-  hasVoted,
-  sbtId,
-  nullifier,
-  onViewResults,
-}) {
+export function Ballot({ electionName,candidates,isRegisteredVoter,selected,onSelect,onSubmit,hasVoted,sbtId,nullifier,onViewResults }) {
   return (
-    <div className="screen screen-split">
+    <div className="screen-split">
       <div className="panel panel-identity">
-        <h3>Your voter identity</h3>
+        <h3>Your Voter Identity</h3>
         <div className="identity-card">
-          <div className="avatar">{isRegisteredVoter ? "VT" : "?"}</div>
+          <div className="avatar">{isRegisteredVoter?"VT":"?"}</div>
           <div>
-            <div className="voter-name">{isRegisteredVoter ? "Registered Voter" : "Connected Wallet"}</div>
-            <div className="voter-sbt">
-              {isRegisteredVoter ? `SBT #${sbtId?.toString().slice(0, 8) ?? "..."}` : "No SBT issued"}
-            </div>
+            <div className="voter-name">{isRegisteredVoter?"Registered Voter":"Connected Wallet"}</div>
+            <div className="voter-sbt">{isRegisteredVoter?`SBT #${sbtId?.toString()??"..."}` :"No SBT issued"}</div>
           </div>
         </div>
-        <div className="sbt-ok">
-          {isRegisteredVoter ? "SBT verified - eligible to vote" : "Wallet connected - not registered to vote"}
-        </div>
+        {isRegisteredVoter
+          ? <div className="sbt-ok">SBT verified — eligible to vote</div>
+          : <div className="sbt-fail">⚠ Not registered — no SBT found</div>}
         <div className="info-row">
-          <span className="label">Nullifier (public)</span>
-          <span className="mono small">
-            {isRegisteredVoter
-              ? (nullifier ? `0x${nullifier.toString(16).slice(0, 16)}...` : "computing...")
-              : "available after voter registration"}
+          <span className="label">Nullifier (public on-chain)</span>
+          <span className="mono small" style={{color:"#a78bfa",marginTop:4,display:"block",wordBreak:"break-all"}}>
+            {isRegisteredVoter?(nullifier?`0x${nullifier.toString(16).slice(0,20)}...`:"computing..."):"available after registration"}
           </span>
         </div>
         <div className="privacy-note">
           {isRegisteredVoter
-            ? "Your SBT ID and vote choice remain on your device. Only a mathematical ZK proof is sent to the blockchain."
-            : "This wallet can browse the election, but it cannot cast a vote until an SBT is issued for it."}
+            ? "Your SBT ID and vote choice stay on your device. Only a Groth16 ZK proof is sent to the blockchain."
+            : "This wallet can browse the election but cannot cast a vote until an SBT is issued."}
         </div>
         {hasVoted && (
           <div className="already-voted">
-            You have already cast your vote in this election.
-            <button className="btn btn-sm" onClick={onViewResults}>View results</button>
+            <span>✅ You have already cast your vote in this election.</span>
+            <button className="btn btn-sm btn-ghost" onClick={onViewResults}>View results →</button>
           </div>
         )}
       </div>
-
-      <div className="panel panel-ballot">
-        <h3>{electionName}</h3>
-        <p className="muted small">Select one candidate</p>
+      <div className="panel">
+        <div className="ballot-title">{electionName}</div>
+        <div className="ballot-sub">
+          <span className="live-dot" style={{display:"inline-block"}}></span>
+          <span>Select one candidate · Election open</span>
+        </div>
         <div className="ballot-list">
-          {candidates.map((candidate, idx) => (
-            <div
-              key={idx}
-              className={`vote-card ${selected === idx ? "selected" : ""} ${(!isRegisteredVoter || hasVoted) ? "disabled" : ""}`}
-              onClick={() => isRegisteredVoter && !hasVoted && onSelect(idx)}
-            >
-              <div>
-                <div className="candidate-name">{candidate.name}</div>
-                <div className="candidate-party">{candidate.party}</div>
+          {candidates.map((c,idx)=>(
+            <div key={idx}
+              className={`vote-card${selected===idx?" selected":""}${(!isRegisteredVoter||hasVoted)?" disabled":""}`}
+              onClick={()=>isRegisteredVoter&&!hasVoted&&onSelect(idx)}
+              id={`candidate-${idx}`}>
+              <div className="candidate-idx">{idx+1}</div>
+              <div className="candidate-info">
+                <div className="candidate-name">{c.name}</div>
+                <div className="candidate-party">{c.party}</div>
               </div>
-              <div className={`radio ${selected === idx ? "radio-on" : ""}`} />
+              <div className={`radio${selected===idx?" radio-on":""}`}/>
             </div>
           ))}
         </div>
-        <button
-          className="btn btn-primary btn-full"
-          disabled={!isRegisteredVoter || selected === null || hasVoted}
-          onClick={onSubmit}
-        >
-          {isRegisteredVoter ? "Generate ZK proof and submit vote" : "Registration required to vote"}
+        <button className="btn btn-primary btn-full" disabled={!isRegisteredVoter||selected===null||hasVoted} onClick={onSubmit} id="submit-vote-btn">
+          {isRegisteredVoter?"⚡ Generate ZK Proof & Submit Vote":"🔒 Registration Required to Vote"}
         </button>
-        <button className="btn btn-ghost btn-full" onClick={onViewResults}>
-          View live results
-        </button>
+        <button className="btn btn-ghost btn-full" onClick={onViewResults} id="view-results-btn">📊 View Live Results</button>
       </div>
     </div>
   );
 }
 
 export function ProofGenerator({ logs, error }) {
-  const typeClass = { info: "log-info", ok: "log-ok", error: "log-error" };
-
+  const tc = { info:"log-info", ok:"log-ok", error:"log-error" };
+  const done = logs.length>0&&logs[logs.length-1]?.type==="ok";
   return (
-    <div className="screen">
-      <h2>Generating your ZK proof</h2>
-      <p className="muted">
-        Your private inputs are being processed locally. Nothing leaves your browser
-        until the proof is complete.
-      </p>
+    <div className="screen proof-screen">
+      <h2>Generating Your ZK Proof</h2>
+      <p className="muted" style={{marginBottom:0}}>Private inputs processed locally in your browser. Nothing leaves your device until the proof is ready.</p>
+      {!done&&!error&&<div className="proof-spinner"/>}
+      {done&&<div style={{fontSize:48,margin:"20px 0"}}>✅</div>}
       <div className="proof-log">
-        {logs.map((log, idx) => (
-          <div key={idx} className={`log-line ${typeClass[log.type] || ""}`}>
-            {">"} {log.msg}
+        {logs.map((l,i)=>(
+          <div key={i} className={`log-line ${tc[l.type]||""}`}>
+            <span style={{color:"#4b5563",marginRight:8}}>[{new Date(l.ts).toLocaleTimeString()}]</span>
+            {l.type==="ok"?"✓ ":l.type==="error"?"✗ ":"> "}{l.msg}
           </div>
         ))}
-        {!error && logs.length > 0 && logs[logs.length - 1]?.type !== "ok" && (
-          <div className="log-cursor">|</div>
-        )}
+        {!error&&logs.length>0&&!done&&<div className="log-cursor">█</div>}
       </div>
-      {error && <div className="error-box">Error: {error}</div>}
+      {error&&<div className="error-box">❌ {error}</div>}
     </div>
   );
 }
 
-export function TxConfirmed({ electionName, chainId, txHash, candidateIdx, candidates, onViewResults }) {
-  const explorerBaseByChain = {
-    137: "https://polygonscan.com/tx/",
-    80001: "https://mumbai.polygonscan.com/tx/",
-  };
-  const explorerBase = explorerBaseByChain[chainId] || null;
-
+export function TxConfirmed({ electionName,chainId,txHash,candidateIdx,candidates,onViewResults }) {
+  const explorers = { 137:"https://polygonscan.com/tx/", 80001:"https://mumbai.polygonscan.com/tx/" };
+  const base = explorers[chainId]||null;
   return (
-    <div className="screen screen-center">
-      <div className="success-icon">OK</div>
-      <h2>Vote cast successfully</h2>
-      <p className="muted">
-        Your ZK proof was verified on-chain. Your vote is recorded immutably.
-        Your identity was never revealed to the blockchain.
-      </p>
+    <div className="screen success-screen">
+      <div className="success-icon">✓</div>
+      <h2>Vote Cast Successfully!</h2>
+      <p className="muted">Your ZK proof was verified on-chain. Your vote is recorded immutably. Your identity was never revealed.</p>
       <div className="tx-card">
-        <div className="tx-row">
-          <span className="label">Election</span>
-          <span>{electionName}</span>
-        </div>
-        <div className="tx-row">
-          <span className="label">Candidate</span>
-          <span>{candidates[candidateIdx]?.name}</span>
-        </div>
-        <div className="tx-row">
-          <span className="label">Tx hash</span>
-          {explorerBase ? (
-            <a href={explorerBase + txHash} target="_blank" rel="noreferrer" className="mono small">
-              {txHash?.slice(0, 18)}...
-            </a>
-          ) : (
-            <span className="mono small">{txHash?.slice(0, 18)}...</span>
-          )}
-        </div>
-        <div className="tx-row">
-          <span className="label">Proof</span>
-          <span className="badge badge-green">Groth16 verified</span>
-        </div>
-        <div className="tx-row">
-          <span className="label">Nullifier</span>
-          <span className="badge badge-purple">Stored (no re-vote)</span>
-        </div>
+        {[
+          ["Election", electionName],
+          ["Candidate", candidates[candidateIdx]?.name],
+          ["Tx Hash", base?<a href={base+txHash} target="_blank" rel="noreferrer" className="mono small">{txHash?.slice(0,20)}...</a>:<span className="mono small">{txHash?.slice(0,20)}...</span>],
+          ["ZK Proof", <span className="badge badge-green">Groth16 Verified ✓</span>],
+          ["Nullifier", <span className="badge badge-purple">Stored On-chain</span>],
+          ["Double Vote", <span style={{color:"#f59e0b",fontSize:12}}>Blocked by nullifier</span>],
+        ].map(([l,v],i)=>(
+          <div className="tx-row" key={i}>
+            <span className="label">{l}</span>
+            <span>{v}</span>
+          </div>
+        ))}
       </div>
-      <button className="btn btn-primary" onClick={onViewResults}>
-        View live results
+      <button className="btn btn-primary btn-lg" onClick={onViewResults} id="view-results-confirmed-btn">
+        📊 View Live Results
       </button>
     </div>
   );
 }
 
 export function Results({ electionName, results, onBack }) {
-  if (!results) {
-    return <div className="screen"><p>Loading results...</p></div>;
-  }
-
-  const totalVotes = Number(results.total);
-  const colors = ["#1D9E75", "#534AB7", "#D85A30"];
-
+  if(!results) return <div className="screen" style={{textAlign:"center",padding:60}}><div className="proof-spinner"/><p className="muted">Loading results...</p></div>;
+  const total = Number(results.total);
+  const colors = [
+    "linear-gradient(90deg,#7c3aed,#a78bfa)",
+    "linear-gradient(90deg,#10b981,#34d399)",
+    "linear-gradient(90deg,#3b82f6,#93c5fd)",
+  ];
   return (
     <div className="screen">
       <div className="results-stats">
-        <div className="stat-card">
-          <div className="stat-label">Total votes</div>
-          <div className="stat-value">{totalVotes.toLocaleString()}</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-label">Proofs verified</div>
-          <div className="stat-value green">{totalVotes.toLocaleString()}</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-label">Auditability</div>
-          <div className="stat-value">On-chain</div>
-        </div>
+        {[
+          ["Total Votes",total.toLocaleString(),"green"],
+          ["Proofs Verified",total.toLocaleString(),"green"],
+          ["Auditability","On-chain",""],
+        ].map(([l,v,c],i)=>(
+          <div className="stat-card" key={i}>
+            <div className="stat-label">{l}</div>
+            <div className={`stat-value${c?" "+c:""}`}>{v}</div>
+          </div>
+        ))}
       </div>
-
       <div className="results-card">
-        <h3>{electionName} - Live results</h3>
-        {results.names.map((name, idx) => {
-          const count = Number(results.counts[idx]);
-          const pct = totalVotes === 0 ? 0 : Math.round((count / totalVotes) * 100);
+        <div className="results-title">
+          <div className="live-dot"/>
+          {electionName} — Live Results
+        </div>
+        {results.names.map((name,idx)=>{
+          const count=Number(results.counts[idx]);
+          const pct=total===0?0:Math.round((count/total)*100);
           return (
-            <div key={idx} className="result-row">
+            <div className="result-row" key={idx}>
               <div className="result-header">
-                <span className="candidate-name">{name}</span>
-                <span>{count.toLocaleString()} votes ({pct}%)</span>
+                <div>
+                  <span style={{fontWeight:600}}>{name}</span>
+                  <span style={{color:"#64748b",fontSize:12,marginLeft:8}}>{results.parties[idx]}</span>
+                </div>
+                <div style={{display:"flex",alignItems:"center",gap:12}}>
+                  <span style={{color:"#94a3b8",fontSize:13}}>{count.toLocaleString()} votes</span>
+                  <span className="result-pct">{pct}%</span>
+                </div>
               </div>
               <div className="progress-bar">
-                <div
-                  className="progress-fill"
-                  style={{ width: `${pct}%`, background: colors[idx] }}
-                />
+                <div className="progress-fill" style={{width:`${pct}%`,background:colors[idx%colors.length]}}/>
               </div>
             </div>
           );
         })}
-        <div className="audit-note">
-          All results are sourced from on-chain vote data and can be independently audited.
-        </div>
+        <div className="audit-note">🔍 All results sourced from on-chain VoteCast events — independently auditable by anyone.</div>
       </div>
-
-      <button className="btn btn-ghost" onClick={onBack}>Back to ballot</button>
+      <button className="btn btn-ghost" onClick={onBack} id="back-to-ballot-btn">← Back to Ballot</button>
     </div>
   );
 }

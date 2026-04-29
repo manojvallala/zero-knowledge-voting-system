@@ -4,7 +4,18 @@
 
 ---
 
-## Problem Statement
+## 🌟 Key Features
+
+- **True Voter Privacy:** Zero-Knowledge proofs (zk-SNARKs) ensure no one, not even the election admin, knows who you voted for.
+- **Identity Binding:** Soulbound Tokens (EIP-4973) represent non-transferable voting rights.
+- **Double-Vote Prevention:** Cryptographic nullifiers guarantee each SBT can only cast one vote per election.
+- **Trustless Verification:** Anyone can audit the election results directly from the blockchain by verifying the proofs.
+- **Gas Optimized:** Verifying Groth16 proofs on-chain costs a fraction of traditional mix-net implementations.
+- **Modern UI/UX:** A fully responsive, React-based frontend with real-time analytics, local proof generation, and a dedicated admin dashboard.
+
+---
+
+## 🛑 Problem Statement
 
 Traditional voting systems make a forced trade-off:
 
