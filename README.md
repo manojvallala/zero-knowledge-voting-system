@@ -10,9 +10,10 @@
 - **Identity Binding:** Soulbound Tokens (EIP-4973) represent non-transferable voting rights.
 - **Double-Vote Prevention:** Cryptographic nullifiers guarantee each SBT can only cast one vote per election.
 - **Trustless Verification:** Anyone can audit the election results directly from the blockchain by verifying the proofs.
-- **Gas Optimized:** Verifying Groth16 proofs on-chain costs a fraction of traditional mix-net implementations.
-- **Modern UI/UX:** A fully responsive, premium dark glassmorphism interface with tabbed navigation, real-time analytics, local proof generation, and a dedicated admin dashboard.
+- **Role-Based Architecture:** Dedicated, role-gated interfaces for **Voters** and **Admins** with automated role-detection via wallet address.
+- **Modern UI/UX:** A premium dark glassmorphism interface with smooth animations, real-time analytics, and a comprehensive control panel.
 
+---
 
 ## 🛑 Problem Statement
 
@@ -28,43 +29,45 @@ ZKVote eliminates this trade-off by using **Zero-Knowledge Proofs** to verify vo
 
 ---
 
-## Architecture
+## 🎭 Dual-Interface System
+
+The application now features a role-gated architecture that dynamically routes users based on their wallet's authority:
+
+### 1. 🗳️ Voter Portal (Violet Theme)
+A self-contained interface for citizens to:
+- **Cast Anonymous Votes**: Securely generate ZK proofs locally in the browser.
+- **Real-Time Results**: View live election analytics and candidate tallies.
+- **Security Audit**: Access the technical details of the ZK proof and on-chain verification.
+- **Learn Mode**: Interactive guide on how ZK voting protects privacy.
+
+### 2. ⚙️ Admin Dashboard (Amber Theme)
+A comprehensive control panel for the Election Commission (Deployer only):
+- **Election Lifecycle**: One-click controls to start, end, and restart elections.
+- **Voter Management**: Single and batch issuance of Soulbound Tokens (SBTs).
+- **Candidate Oversight**: Register and manage election candidates.
+- **Activity Audit Log**: Transparent, real-time log of all administrative actions.
+
+---
+
+## 🏗️ Architecture
 
 ```
-┌─────────────────── Frontend (React + Vite) ──────────────────────┐
-│  ConnectWallet → Ballot → ProofGenerator → TxConfirmed → Results  │
-│                          ↕ SnarkJS (WASM)                         │
-└──────────────────────────┬───────────────────────────────────────┘
-                           │ proof + public signals (no identity)
-┌──────────────────── ZK Layer (Circom + SnarkJS) ─────────────────┐
-│  voter_eligibility.circom  →  Groth16 proof π(A,B,C)             │
-│  Private: sbt_id, secret, vote_choice, merkle_path               │
-│  Public:  nullifier, candidate, merkle_root                       │
-└──────────────────────────┬───────────────────────────────────────┘
-                           │ castVote(a, b, c, [nullifier, candidate])
-┌─────────────────── Blockchain (Polygon Mumbai) ───────────────────┐
-│  Groth16Verifier.sol  →  ZKVote.sol  →  SoulboundToken.sol       │
-│  verifyProof()           nullifier check + tally++   issue()      │
-└──────────────────────────────────────────────────────────────────┘
+┌────────────────────────── RoleGate (Landing) ───────────────────────────┐
+│              Auto-detects Admin (Deployer) vs. Voter Wallet             │
+└───────────────┬───────────────────────────────────────────┬─────────────┘
+                ▼                                           ▼
+┌────── Voter Portal (Violet) ──────┐       ┌───── Admin Dashboard (Amber) ────┐
+│ Ballot → Proof → Results → Audit  │       │ Voter Mgmt → Election → Audit Log│
+└────────────────┬──────────────────┘       └───────────────┬──────────────────┘
+                 │                                          │
+┌────────────────┴─────────── Blockchain Layer ─────────────┴────────────────┐
+│  ZKVote.sol  ←→  SoulboundToken.sol  ←→  Groth16Verifier.sol               │
+└────────────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## Security Properties
-
-| Property | Mechanism |
-|---|---|
-| **Completeness** | Every eligible voter can generate a valid proof |
-| **Soundness** | Groth16 pairing check — fake proofs rejected with negligible probability |
-| **Zero-knowledge** | Circuit reveals nothing about sbt_id or secret |
-| **Unlinkability** | Nullifier = Poseidon(sbt_id, secret) — computationally unlinkable to identity |
-| **Double-vote prevention** | Nullifier stored on-chain; reuse reverts the transaction |
-| **Tamper resistance** | Votes are immutable on-chain events; no admin can alter them |
-| **Transparency** | Anyone can replay VoteCast events to independently audit results |
-
----
-
-## Project Structure
+## 📂 Project Structure
 
 ```
 zkvote/
@@ -72,154 +75,72 @@ zkvote/
 │   └── voter_eligibility.circom   # ZK constraint system (Poseidon + Merkle)
 ├── contracts/
 │   ├── ZKVote.sol                 # Main voting contract
-│   ├── SoulboundToken.sol         # Non-transferable voter identity (EIP-4973)
-│   └── Groth16Verifier.sol        # Auto-generated by SnarkJS after circuit setup
+│   ├── SoulboundToken.sol         # Voter identity (EIP-4973)
+│   └── Groth16Verifier.sol        # SnarkJS-generated verifier
 ├── scripts/
-│   ├── deploy.js                  # Hardhat deployment script
-│   ├── buildCircuit.sh            # Compile circuit + run trusted setup
-│   └── merkleTree.js              # Off-chain Merkle tree builder
-├── test/
-│   └── ZKVote.test.js             # Full test suite (Mocha + Chai + snarkjs)
+│   ├── deploy.js                  # Deployment & setup
+│   ├── issueVoters.js             # [NEW] Batch SBT issuance & Merkle update
+│   ├── fundVoters.js              # [NEW] Batch gas funding for voters
+│   └── merkleTree.js              # Off-chain Merkle tree logic
 ├── frontend/
 │   ├── src/
-│   │   ├── App.jsx                # Main app with state machine
-│   │   ├── components/index.jsx   # All UI components
-│   │   ├── utils/merkleTree.js    # Browser Merkle tree
-│   │   └── index.css             # All styles
-│   ├── public/                   # circuit.wasm, circuit_final.zkey (after build)
-│   ├── package.json
-│   └── vite.config.js
-├── hardhat.config.js
-├── package.json
-└── .env.example
+│   │   ├── components/
+│   │   │   ├── RoleGate.jsx       # Role selection & detection
+│   │   │   ├── VoterPortal.jsx    # Complete Voter UI
+│   │   │   └── AdminDashboard.jsx # Complete Admin UI
+│   │   ├── App.jsx                # Router & State management
+│   │   └── index.css              # Portal-specific styling
+└── ...
 ```
 
 ---
 
-## Quick Start
+## 🚀 Quick Start (Local Development)
 
-### Prerequisites
-
+### 1. Setup Blockchain & Deploy
 ```bash
-node >= 18
-npm >= 9
-circom >= 2.0.0    # npm install -g circom
-snarkjs >= 0.7.0   # npm install -g snarkjs
+# Terminal 1: Start node
+npx hardhat node
+
+# Terminal 2: Deploy contracts
+npx hardhat run scripts/deploy.js --network localhost
 ```
 
-### 1. Install dependencies
-
+### 2. Automate Voter Onboarding
+Use the new utility scripts to quickly set up a test environment:
 ```bash
-git clone https://github.com/your-org/zkvote
-cd zkvote
-npm install
-cd frontend && npm install && cd ..
+# Register voters (Issues SBTs & Updates Merkle Root)
+npx hardhat run scripts/issueVoters.js --network localhost
+
+# Fund voters with gas (ETH)
+npx hardhat run scripts/fundVoters.js --network localhost
 ```
 
-### 2. Configure environment
-
+### 3. Launch the Application
 ```bash
-cp .env.example .env
-# Edit .env with your RPC URL and private key
-```
-
-### 3. Compile the ZK circuit
-
-```bash
-chmod +x scripts/buildCircuit.sh
-./scripts/buildCircuit.sh
-# Outputs: build/circuit.wasm, build/circuit_final.zkey, contracts/Groth16Verifier.sol
-```
-
-> **Important:** In production, the trusted setup must involve multiple independent parties.
-> Use an existing Powers of Tau file from the Hermez ceremony rather than generating your own.
-
-### 4. Compile and deploy contracts
-
-```bash
-# Compile
-npx hardhat compile
-
-# Deploy to local node
-npx hardhat node &           # Start local Hardhat node
-npm run deploy:local         # Deploy contracts
-
-# Deploy to Polygon Mumbai testnet
-npm run deploy:mumbai
-```
-
-### 5. Start the frontend
-
-```bash
-npm run frontend:dev
+cd frontend
+npm run dev
 # Open http://localhost:3000
 ```
 
-### 6. Run tests
-
-```bash
-npm test
-```
-
 ---
 
-## How Voting Works (Step by Step)
+## 🔒 Security Properties
 
-1. **Admin registers voters** — calls `sbt.issue(address)` for each verified citizen
-2. **Admin builds Merkle tree** — off-chain, computes `Poseidon` tree of all SBT IDs
-3. **Admin starts election** — calls `zkvote.startVoting(merkleRoot)` with the tree root
-4. **Voter connects** — MetaMask → dApp reads their SBT ID from chain
-5. **Voter selects candidate** — ballot choice stays in browser memory
-6. **ZK proof generated** — SnarkJS computes Groth16 proof (≈2–5s in browser):
-   - Private inputs: `sbt_id`, `secret`, `vote_choice`, `merkle_path`
-   - Public outputs: `nullifier = Poseidon(sbt_id, secret)`, `candidate`
-7. **Proof submitted** — `castVote(π, [nullifier, candidate])` tx broadcasted
-8. **On-chain verification**:
-   - Nullifier not used before (double-vote guard)
-   - Groth16 pairing check passes
-   - Candidate index in range
-9. **Vote recorded** — `candidates[idx].voteCount++` + `VoteCast` event emitted
-10. **Anyone audits** — call `getResults()` or replay all `VoteCast` events
-
----
-
-## Gas Costs
-
-| Operation | Ethereum L1 | Polygon PoS |
-|---|---|---|
-| `castVote()` (includes Groth16 verify) | ~220,000 gas (~$8) | ~185,000 gas (~$0.001) |
-| `issue()` SBT | ~85,000 gas | ~85,000 gas |
-| `startVoting()` | ~30,000 gas | ~30,000 gas |
-| `getResults()` | Free (view) | Free (view) |
-
----
-
-## Circuit Details
-
-**File:** `circuits/voter_eligibility.circom`
-
-| Parameter | Value |
+| Property | Mechanism |
 |---|---|
-| Proof system | Groth16 (BN128) |
-| Hash function | Poseidon (ZK-friendly, low constraint count) |
-| Merkle tree depth | 20 (supports 2²⁰ = 1,048,576 voters) |
-| Proof size | ~185 bytes |
-| Proving time | ~2–5s (browser WASM) |
-| Verification gas | ~160,000 gas (Groth16Verifier.sol) |
-
-**Constraints enforced:**
-1. `Poseidon(sbt_id) ∈ MerkleTree(root)` — voter is registered
-2. `nullifier = Poseidon(sbt_id, secret)` — deterministic, unlinkable
-3. `vote_choice < maxCandidates` — valid candidate
+| **Completeness** | Every eligible voter can generate a valid proof |
+| **Soundness** | Groth16 pairing check — fake proofs rejected |
+| **Zero-knowledge** | Circuit reveals nothing about identity or secret |
+| **Double-vote prevention** | Nullifiers stored on-chain; reuse reverts tx |
+| **Tamper resistance** | Immutable blockchain events; no admin alterations |
 
 ---
 
-## Known Limitations
+## 📜 License
 
-- **Coercion resistance**: A voter can prove their vote to a third party by revealing their `secret`. This "receipt-freeness" problem is an open research area in ZK voting.
-- **Trusted setup**: Requires honest participation; mitigate with multi-party ceremony.
-- **Client-side proving time**: ~2–5s on modern hardware; optimise with WASM workers for mobile.
-- **Merkle tree update**: Adding new voters mid-election requires updating the root and restarting (or using an append-only structure like Semaphore's incremental tree).
+MIT
+
 
 ---
 
