@@ -3,7 +3,7 @@
   "network": "localhost",
   "chainId": "31337",
   "deployer": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
-  "deployedAt": "2026-04-29T06:23:02.178Z",
+  "deployedAt": "2026-05-07T04:23:31.649Z",
   "deploymentBlocks": {
     "Groth16Verifier": 1,
     "SoulboundToken": 2,

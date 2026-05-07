@@ -11,9 +11,8 @@
 - **Double-Vote Prevention:** Cryptographic nullifiers guarantee each SBT can only cast one vote per election.
 - **Trustless Verification:** Anyone can audit the election results directly from the blockchain by verifying the proofs.
 - **Gas Optimized:** Verifying Groth16 proofs on-chain costs a fraction of traditional mix-net implementations.
-- **Modern UI/UX:** A fully responsive, React-based frontend with real-time analytics, local proof generation, and a dedicated admin dashboard.
+- **Modern UI/UX:** A fully responsive, premium dark glassmorphism interface with tabbed navigation, real-time analytics, local proof generation, and a dedicated admin dashboard.
 
----
 
 ## 🛑 Problem Statement
 

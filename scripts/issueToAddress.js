@@ -3,7 +3,7 @@ const fs = require("fs");
 const path = require("path");
 const { buildVoterTree, rootToHex } = require("./merkleTree");
 
-const TARGET = "0xfD1377c068b0cAb27b709497F3B7f8306028C7CA";
+const TARGET = "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266";
 
 async function main() {
   const networkName = hre.network.name;
