@@ -135,6 +135,27 @@ export default function AdminDashboard({ provider, signer, walletAddr, onBack })
     } catch (e) { log("Error: " + e.message, "error"); }
   }
 
+  async function syncMerkleRoot() {
+    if (!provider) return;
+    try {
+      log("Fetching voters to calculate root...");
+      const sbt = new ethers.Contract(network.SoulboundToken, SBT_ABI, provider);
+      const filter = sbt.filters.SBTIssued();
+      const events = await sbt.queryFilter(filter, 0, "latest");
+      const ids = events.map(e => BigInt(e.args.tokenId));
+      
+      log(`Building tree with ${ids.length} voters...`);
+      const { buildVoterTree } = await import("../utils/merkleTree");
+      const tree = await buildVoterTree(ids);
+      const rootHex = "0x" + tree.root.toString(16);
+      
+      setMerkleRootInput(rootHex);
+      log(`✓ Merkle root calculated: ${rootHex.slice(0, 14)}...`, "ok");
+      log("Now go to 'Election' tab to start/restart with this root.", "info");
+      setActiveTab("election");
+    } catch (e) { log("Sync error: " + e.message, "error"); }
+  }
+
   const card = (label, value, color) => (
     <div className="admin-stat-card">
       <div className="admin-stat-label">{label}</div>
@@ -296,6 +317,17 @@ export default function AdminDashboard({ provider, signer, walletAddr, onBack })
                   <button className="btn btn-primary btn-full" onClick={batchIssueSBT}
                     disabled={!isAdmin || !batchAddrs.trim()} style={{ marginTop: 10 }}>
                     ⚡ Batch Issue SBTs
+                  </button>
+                </div>
+
+                <div className="admin-panel-box" style={{ marginTop: 20, border: "1px solid #7c3aed44", background: "rgba(124,58,237,0.05)" }}>
+                  <div className="admin-panel-title" style={{ color: "#a78bfa" }}>🔄 Sync Election List</div>
+                  <p style={{ fontSize: 12, color: "#94a3b8", marginBottom: 12 }}>
+                    After issuing new SBTs, you must recalculate the Merkle root and update the voting contract to make them eligible.
+                  </p>
+                  <button className="btn btn-full" onClick={syncMerkleRoot} disabled={!isAdmin}
+                    style={{ background: "rgba(124,58,237,0.2)", border: "1px solid rgba(124,58,237,0.4)", color: "#a78bfa" }}>
+                    🔄 Sync & Calculate New Root
                   </button>
                 </div>
 

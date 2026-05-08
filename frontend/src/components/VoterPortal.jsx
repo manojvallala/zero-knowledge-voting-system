@@ -9,6 +9,7 @@ import {
 import SecurityPanel from "./SecurityPanel.jsx";
 import HowItWorks from "./HowItWorks.jsx";
 import ZKVOTE_ABI from "../abis/ZKVote.json";
+import SBT_ABI from "../abis/SoulboundToken.json";
 import DEPLOYMENTS from "../deployments.json";
 
 const SNARK_FIELD =
@@ -79,21 +80,34 @@ export default function VoterPortal({
   }, [network, provider]);
 
   const loadElectionSnapshot = useCallback(async () => {
-    const candidates = [
-      `/tree_${DEPLOYMENTS.network}.json`,
-      "/tree.json",
-    ];
-    for (const url of candidates) {
-      try {
-        const response = await fetch(url);
-        if (!response.ok) throw new Error(`Missing: ${url}`);
-        return await response.json();
-      } catch (err) {
-        if (!err.message.includes("Missing:")) throw err;
+    try {
+      log("Fetching voter list from blockchain...", "info");
+      const sbtContract = new ethers.Contract(network.SoulboundToken, SBT_ABI, provider);
+      const filter = sbtContract.filters.SBTIssued();
+      const events = await sbtContract.queryFilter(filter, 0, "latest");
+      
+      const sbtIds = [];
+      for (const e of events) {
+        sbtIds.push(e.args.tokenId.toString());
       }
+
+      if (sbtIds.length === 0) {
+        // Fallback to static if events fail or are empty (though they shouldn't be if we have an SBT)
+        const response = await fetch("/tree.json");
+        if (response.ok) return await response.json();
+      }
+
+      return {
+        voters: sbtIds,
+        built: new Date().toISOString()
+      };
+    } catch (err) {
+      console.warn("Event fetch failed, falling back to static snapshot", err);
+      const response = await fetch("/tree.json");
+      if (response.ok) return await response.json();
+      throw new Error("Could not load voter list from blockchain or static snapshot.");
     }
-    throw new Error("Election voter snapshot not found.");
-  }, []);
+  }, [network, provider]);
 
   const castVote = useCallback(async () => {
     if (selectedCandidate === null) return;

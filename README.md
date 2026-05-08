@@ -1,153 +1,156 @@
 # ZKVote — Secure E-Voting System using Zero-Knowledge Proofs
 
-> A decentralised voting dApp combining **zk-SNARKs (Groth16)** + **Soulbound Tokens (EIP-4973)** + **Ethereum/Polygon** to deliver anonymous, tamper-proof, verifiable elections.
+> A production-grade, decentralized voting application that combines **zk-SNARKs (Groth16)**, **Soulbound Tokens (EIP-4973)**, and **Ethereum Smart Contracts** to deliver anonymous, tamper-proof, and trustlessly verifiable elections.
 
 ---
 
-## 🌟 Key Features
+## 🌟 Vision & Key Features
 
-- **True Voter Privacy:** Zero-Knowledge proofs (zk-SNARKs) ensure no one, not even the election admin, knows who you voted for.
-- **Identity Binding:** Soulbound Tokens (EIP-4973) represent non-transferable voting rights.
-- **Double-Vote Prevention:** Cryptographic nullifiers guarantee each SBT can only cast one vote per election.
-- **Trustless Verification:** Anyone can audit the election results directly from the blockchain by verifying the proofs.
-- **Role-Based Architecture:** Dedicated, role-gated interfaces for **Voters** and **Admins** with automated role-detection via wallet address.
-- **Modern UI/UX:** A premium dark glassmorphism interface with smooth animations, real-time analytics, and a comprehensive control panel.
+ZKVote solves the fundamental paradox of digital voting: **how to verify voter eligibility without compromising voter privacy.** By utilizing zero-knowledge proofs, we enable a system where the blockchain can confirm a voter is registered and hasn't voted yet, without ever knowing *who* that voter is.
 
----
-
-## 🛑 Problem Statement
-
-Traditional voting systems make a forced trade-off:
-
-| System | Privacy | Efficiency | Verifiability |
-|---|---|---|---|
-| Paper ballot | ✓ | ✗ | ✗ |
-| Central e-voting | ✗ | ✓ | ✗ |
-| **ZKVote** | **✓** | **✓** | **✓** |
-
-ZKVote eliminates this trade-off by using **Zero-Knowledge Proofs** to verify voter eligibility *without* revealing the voter's identity to the blockchain.
+- **🛡️ Absolute Voter Privacy:** zk-SNARKs ensure no one—including the election administrator—can link a vote to a specific identity.
+- **🆔 Sybil Resistance:** Soulbound Tokens (SBTs) serve as non-transferable digital identities, ensuring one-person-one-vote.
+- **🚫 Double-Vote Prevention:** Cryptographic nullifiers guarantee that each eligible voter can cast exactly one vote per election.
+- **📊 Real-time Auditable Analytics:** Live on-chain tallies and election logs provide immediate transparency.
+- **🎭 Role-Gated Experience:** Intelligent interface routing for **Voters** and **Admins** based on wallet signatures.
+- **⚡ One-Click Automation:** Fully orchestrated deployment and setup scripts for rapid local development.
 
 ---
 
-## 🎭 Dual-Interface System
+## 🏗️ Technical Architecture
 
-The application now features a role-gated architecture that dynamically routes users based on their wallet's authority:
-
-### 1. 🗳️ Voter Portal (Violet Theme)
-A self-contained interface for citizens to:
-- **Cast Anonymous Votes**: Securely generate ZK proofs locally in the browser.
-- **Real-Time Results**: View live election analytics and candidate tallies.
-- **Security Audit**: Access the technical details of the ZK proof and on-chain verification.
-- **Learn Mode**: Interactive guide on how ZK voting protects privacy.
-
-### 2. ⚙️ Admin Dashboard (Amber Theme)
-A comprehensive control panel for the Election Commission (Deployer only):
-- **Election Lifecycle**: One-click controls to start, end, and restart elections.
-- **Voter Management**: Single and batch issuance of Soulbound Tokens (SBTs).
-- **Candidate Oversight**: Register and manage election candidates.
-- **Activity Audit Log**: Transparent, real-time log of all administrative actions.
-
----
-
-## 🏗️ Architecture
-
+### System Flow
+```mermaid
+sequenceDiagram
+    participant Admin as Election Admin
+    participant Voter as Voter Device (Client)
+    participant BC as Blockchain (Solidity)
+    participant ZK as Groth16 Verifier
+    
+    Admin->>BC: Deploy Contracts & SBTs
+    Admin->>BC: Update Merkle Root (Registered Voters)
+    Voter->>Voter: Generate ZK Proof (SBT + Secret + Merkle Path)
+    Voter->>BC: castVote(Proof, Nullifier, Candidate)
+    BC->>ZK: verifyProof(Proof, Root, Nullifier)
+    ZK-->>BC: isValid: true
+    BC->>BC: Store Nullifier & Update Tally
+    BC-->>Voter: Vote Confirmed!
 ```
-┌────────────────────────── RoleGate (Landing) ───────────────────────────┐
-│              Auto-detects Admin (Deployer) vs. Voter Wallet             │
-└───────────────┬───────────────────────────────────────────┬─────────────┘
-                ▼                                           ▼
-┌────── Voter Portal (Violet) ──────┐       ┌───── Admin Dashboard (Amber) ────┐
-│ Ballot → Proof → Results → Audit  │       │ Voter Mgmt → Election → Audit Log│
-└────────────────┬──────────────────┘       └───────────────┬──────────────────┘
-                 │                                          │
-┌────────────────┴─────────── Blockchain Layer ─────────────┴────────────────┐
-│  ZKVote.sol  ←→  SoulboundToken.sol  ←→  Groth16Verifier.sol               │
-└────────────────────────────────────────────────────────────────────────────┘
-```
+
+### The Security Model
+| Property | Mechanism | Technical Implementation |
+|:--- |:--- |:--- |
+| **Completeness** | Merkle Inclusion | Circuit: `leaf ∈ MerkleTree(root)` is satisfiable for all registered voters. |
+| **Soundness** | Groth16 Pairing | Pairing checks on BN128 curve make proof forgery computationally infeasible. |
+| **Zero-Knowledge** | Private Inputs | `sbt_id`, `secret`, and `path_elements` never leave the browser. |
+| **Unlinkability** | Poseidon Hashing | `nullifier = Poseidon(sbt_id, secret)` is unlinkable to the identity. |
+| **Tamper Resistance** | On-chain State | No "admin" setters for tallies; only valid ZK proofs can update state. |
 
 ---
 
 ## 📂 Project Structure
 
-```
+```bash
 zkvote/
-├── circuits/
-│   └── voter_eligibility.circom   # ZK constraint system (Poseidon + Merkle)
-├── contracts/
-│   ├── ZKVote.sol                 # Main voting contract
-│   ├── SoulboundToken.sol         # Voter identity (EIP-4973)
-│   └── Groth16Verifier.sol        # SnarkJS-generated verifier
-├── scripts/
-│   ├── deploy.js                  # Deployment & setup
-│   ├── issueVoters.js             # [NEW] Batch SBT issuance & Merkle update
-│   ├── fundVoters.js              # [NEW] Batch gas funding for voters
-│   └── merkleTree.js              # Off-chain Merkle tree logic
-├── frontend/
-│   ├── src/
-│   │   ├── components/
-│   │   │   ├── RoleGate.jsx       # Role selection & detection
-│   │   │   ├── VoterPortal.jsx    # Complete Voter UI
-│   │   │   └── AdminDashboard.jsx # Complete Admin UI
-│   │   ├── App.jsx                # Router & State management
-│   │   └── index.css              # Portal-specific styling
-└── ...
+├── circuits/                  # Circom ZK-SNARK circuits
+│   └── voter_eligibility.circom # Main logic: Merkle proof + Nullifier generation
+├── contracts/                 # Solidity Smart Contracts
+│   ├── ZKVote.sol             # Voting logic & state management
+│   ├── SoulboundToken.sol     # EIP-4973 Identity tokens
+│   └── Groth16Verifier.sol    # On-chain ZK proof verification (Auto-generated)
+├── scripts/                   # Hardhat & Automation Scripts
+│   ├── start-all.js           # 🚀 The "Magic" script: Launches everything
+│   ├── proofService.js        # Express backend for off-chain proof assistance
+│   ├── issueVoters.js         # Batch SBT issuance utility
+│   └── fundAllVoters.js       # Gas funding automation for test accounts
+├── frontend/                  # React + Vite Application
+│   ├── src/components/        # Role-based UI components
+│   │   ├── VoterPortal.jsx    # Complete voting interface
+│   │   ├── AdminDashboard.jsx # Admin control panel
+│   │   └── SecurityPanel.jsx  # Technical audit & security visualizer
+│   └── src/App.jsx            # Dynamic routing & wallet integration
+└── build/                     # Compiled circuit artifacts (zkey, wasm)
 ```
 
 ---
 
-## 🚀 Quick Start (Local Development)
+## 🚀 Getting Started
 
-### 1. Setup Blockchain & Deploy
+### Prerequisites
+- [Node.js](https://nodejs.org/) (v18+)
+- [Hardhat](https://hardhat.org/)
+- [Circom 2.0](https://docs.circom.io/) (for circuit modification)
+
+### The "All-in-One" Launch (Recommended)
+We provide a powerful orchestration script that starts the blockchain, deploys contracts, initializes voters, and launches the frontend in a single step.
+
 ```bash
-# Terminal 1: Start node
+# 1. Install dependencies
+npm install
+
+# 2. Launch the entire system
+npm start
+```
+*This will:*
+1. Start a local **Hardhat Node**.
+2. Deploy **ZKVote**, **SBT**, and **Verifier** contracts.
+3. Issue Soulbound Tokens to test accounts.
+4. Update the **Merkle Root** with registered voters.
+5. Launch the **Proof Generation Service**.
+6. Open the **Frontend** at `http://localhost:5173`.
+
+### Manual Development Steps
+If you prefer granular control:
+```bash
+# Terminal 1: Node
 npx hardhat node
 
-# Terminal 2: Deploy contracts
+# Terminal 2: Setup
 npx hardhat run scripts/deploy.js --network localhost
-```
-
-### 2. Automate Voter Onboarding
-Use the new utility scripts to quickly set up a test environment:
-```bash
-# Register voters (Issues SBTs & Updates Merkle Root)
 npx hardhat run scripts/issueVoters.js --network localhost
+node scripts/proofService.js
 
-# Fund voters with gas (ETH)
-npx hardhat run scripts/fundVoters.js --network localhost
-```
-
-### 3. Launch the Application
-```bash
-cd frontend
-npm run dev
-# Open http://localhost:3000
+# Terminal 3: Frontend
+cd frontend && npm run dev
 ```
 
 ---
 
-## 🔒 Security Properties
+## 🕵️ How It Works (Deep Dive)
 
-| Property | Mechanism |
-|---|---|
-| **Completeness** | Every eligible voter can generate a valid proof |
-| **Soundness** | Groth16 pairing check — fake proofs rejected |
-| **Zero-knowledge** | Circuit reveals nothing about identity or secret |
-| **Double-vote prevention** | Nullifiers stored on-chain; reuse reverts tx |
-| **Tamper resistance** | Immutable blockchain events; no admin alterations |
+### 1. Identity & Registration
+Voters are issued **Soulbound Tokens (SBTs)**. These are non-transferable NFTs that represent the right to vote. The `sbt_id` is hashed and placed into a **Merkle Tree**. The root of this tree is committed to the `ZKVote` contract by the admin.
+
+### 2. Private Vote Casting
+When a voter casts a ballot:
+1. They provide their `sbt_id` and a unique `secret`.
+2. The system fetches the **Merkle Path** for their identity.
+3. A **Groth16 Proof** is generated locally in the browser/client.
+4. The proof asserts: *"I know a secret and an SBT ID that exists in the Merkle Tree, and here is my unique nullifier and my candidate choice."*
+
+### 3. On-chain Verification
+The smart contract receives the proof, the nullifier, and the candidate index. It calls `Verifier.verifyProof()`. If valid:
+- It checks that the `nullifier` hasn't been used before (preventing double voting).
+- It increments the tally for the selected `candidate`.
+- It marks the `nullifier` as spent.
 
 ---
 
-## 📜 License
+## 🛠️ Advanced Tools & Scripts
 
-MIT
-
+| Script | Purpose |
+|:--- |:--- |
+| `npm run circuit` | Recompiles the Circom circuit and generates new `zkey` files. |
+| `scripts/admin.js` | CLI tool for election lifecycle (start/end/reset). |
+| `scripts/fundAllVoters.js`| Automatically sends 10 ETH to all test voter accounts. |
+| `scripts/merkleTree.js` | Logic for off-chain Merkle tree management and proof generation. |
 
 ---
 
-## Novelty vs Prior Work
+## 🛡️ Security Analysis (Novelty vs Prior Work)
 
 | System | Mix-net | Homomorphic Enc. | ZKP | SBT identity |
-|---|---|---|---|---|
+|:--- |:---:|:---:|:---:|:---:|
 | Helios | ✓ | ✓ | ✗ | ✗ |
 | Civitas | ✓ | ✓ | ✗ | ✗ |
 | Semaphore | ✗ | ✗ | ✓ | ✗ |
@@ -157,6 +160,9 @@ ZKVote uniquely combines Groth16 circuit-based eligibility proofs with non-trans
 
 ---
 
-## License
+## 📜 License
 
-MIT
+Distributed under the **MIT License**. See `LICENSE` for more information.
+
+- Built with ❤️ by the ZKVote Team.
+- Powered by [SnarkJS](https://github.com/iden3/snarkjs), [Circom](https://github.com/iden3/circom), and [Hardhat](https://hardhat.org/).
