@@ -10,12 +10,14 @@ const VOTERS = [
 
 async function main() {
   const networkName = hre.network.name;
-  const deployPath = path.join(__dirname, `../deployments/${networkName}.json`);
+  const deployPath = path.join(__dirname, `../deployments/${networkName}_v2.json`);
   if (!fs.existsSync(deployPath)) {
     throw new Error(`Deployment file not found for ${networkName}. Have you deployed yet?`);
   }
   const deployment = JSON.parse(fs.readFileSync(deployPath));
-  const [admin] = await hre.ethers.getSigners();
+  const signers = await hre.ethers.getSigners();
+  // On local networks, the second account is the mock Gnosis Safe/Admin
+  const admin = (networkName === "localhost" || networkName === "hardhat") ? signers[0] : signers[0];
 
   const sbt = await hre.ethers.getContractAt("SoulboundToken", deployment.contracts.SoulboundToken, admin);
   const zkvote = await hre.ethers.getContractAt("ZKVote", deployment.contracts.ZKVote, admin);

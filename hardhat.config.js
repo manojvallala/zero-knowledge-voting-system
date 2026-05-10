@@ -1,4 +1,5 @@
 require("@nomicfoundation/hardhat-toolbox");
+require("@openzeppelin/hardhat-upgrades");
 require("dotenv").config();
 
 /** @type import('hardhat/config').HardhatUserConfig */
@@ -8,10 +9,10 @@ module.exports = {
     settings: {
       optimizer: {
         enabled: true,
-        runs: 200,   // Optimise for deployment cost (low runs) vs call cost (high runs)
+        runs: 200,
       },
       evmVersion: "cancun",
-      viaIR: true,  // Required for complex contracts to avoid "stack too deep"
+      viaIR: true,
     },
   },
 
@@ -25,35 +26,52 @@ module.exports = {
       chainId: 31337,
     },
 
-    // Polygon Mumbai testnet
-    mumbai: {
-      url: process.env.MUMBAI_RPC_URL || "https://rpc-mumbai.maticvigil.com",
+    // IMPROVED: Polygon Amoy (Mumbai replacement)
+    amoy: {
+      url: process.env.AMOY_RPC_URL || "https://rpc-amoy.polygon.technology",
       accounts: process.env.PRIVATE_KEY ? [process.env.PRIVATE_KEY] : [],
-      chainId: 80001,
-      gasPrice: 35000000000,  // 35 gwei
+      chainId: 80002,
     },
 
-    // Polygon mainnet (production)
+    // IMPROVED: zkSync Era Mainnet
+    zksync: {
+      url: "https://mainnet.era.zksync.io",
+      ethNetwork: "mainnet",
+      zksync: true,
+      verifyURL: "https://zksync2-mainnet-explorer.zksync.io/contract_verification",
+      accounts: process.env.PRIVATE_KEY ? [process.env.PRIVATE_KEY] : [],
+    },
+
+    // IMPROVED: Tenderly Virtual Testnet (for anomaly alerting)
+    tenderly: {
+      url: process.env.TENDERLY_RPC_URL || "",
+      chainId: 1, // Or your specific Tenderly chainId
+    },
+
+    // Polygon mainnet
     polygon: {
       url: process.env.POLYGON_RPC_URL || "https://polygon-rpc.com",
       accounts: process.env.PRIVATE_KEY ? [process.env.PRIVATE_KEY] : [],
       chainId: 137,
     },
-
-    // Ethereum Sepolia testnet
-    sepolia: {
-      url: process.env.SEPOLIA_RPC_URL || "",
-      accounts: process.env.PRIVATE_KEY ? [process.env.PRIVATE_KEY] : [],
-      chainId: 11155111,
-    },
   },
 
   etherscan: {
     apiKey: {
-      polygonMumbai: process.env.POLYGONSCAN_API_KEY || "",
-      polygon:       process.env.POLYGONSCAN_API_KEY || "",
-      sepolia:       process.env.ETHERSCAN_API_KEY   || "",
+      polygonAmoy: process.env.POLYGONSCAN_API_KEY || "",
+      polygon:     process.env.POLYGONSCAN_API_KEY || "",
+      sepolia:     process.env.ETHERSCAN_API_KEY   || "",
     },
+    customChains: [
+      {
+        network: "polygonAmoy",
+        chainId: 80002,
+        urls: {
+          apiURL: "https://api-amoy.polygonscan.com/api",
+          browserURL: "https://amoy.polygonscan.com"
+        }
+      }
+    ]
   },
 
   gasReporter: {

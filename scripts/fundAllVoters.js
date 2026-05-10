@@ -4,14 +4,15 @@ const fs = require("fs");
 
 async function main() {
   const networkName = hre.network.name;
-  const deployPath = path.join(__dirname, `../deployments/${networkName}.json`);
+  const deployPath = path.join(__dirname, `../deployments/${networkName}_v2.json`);
   
   if (!fs.existsSync(deployPath)) {
     throw new Error(`Deployment file not found for ${networkName}.`);
   }
   
   const deployment = JSON.parse(fs.readFileSync(deployPath));
-  const [admin] = await hre.ethers.getSigners();
+  const signers = await hre.ethers.getSigners();
+  const admin = (networkName === "localhost" || networkName === "hardhat") ? signers[1] : signers[0];
   
   console.log("=== Funding All Registered Voters ===");
   console.log("Network:", networkName);

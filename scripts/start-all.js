@@ -64,8 +64,8 @@ async function main() {
     console.log("✓ Local blockchain ready.");
 
     // 2. Run Setup Scripts
-    console.log("\n📦 Setting up smart contracts and voters...");
-    await runCommand("npx", ["hardhat", "run", "scripts/deploy.js", "--network", "localhost"]);
+    console.log("\n📦 Setting up smart contracts and voters (v2 Upgradeable)...");
+    await runCommand("npx", ["hardhat", "run", "scripts/deploy_v2.js", "--network", "localhost"]);
     await runCommand("npx", ["hardhat", "run", "scripts/issueVoters.js", "--network", "localhost"]);
     await runCommand("npx", ["hardhat", "run", "scripts/fundAllVoters.js", "--network", "localhost"]);
     

@@ -19,9 +19,10 @@ export default function AdminDashboard({ provider, signer, walletAddr, onBack })
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [results, setResults] = useState(null);
+  const [isOutOfSync, setIsOutOfSync] = useState(false);
 
   const network = DEPLOYMENTS.contracts;
-  const isAdmin = walletAddr?.toLowerCase() === DEPLOYMENTS.deployer?.toLowerCase();
+  const isAdmin = (walletAddr?.toLowerCase() === DEPLOYMENTS.admin?.toLowerCase()) || (walletAddr?.toLowerCase() === DEPLOYMENTS.deployer?.toLowerCase());
   const col = ["#7c3aed", "#10b981", "#3b82f6", "#f59e0b", "#ef4444"];
 
   const log = (msg, type = "info") =>
@@ -52,6 +53,17 @@ export default function AdminDashboard({ provider, signer, walletAddr, onBack })
       setTotalIssued(Number(ti));
       const [names, parties, counts, total] = await zkvote.getResults();
       setResults({ names, parties, counts, total });
+
+      // Check sync status
+      const filter = sbt.filters.SBTIssued();
+      const events = await sbt.queryFilter(filter, 0, "latest");
+      const ids = events.map(e => BigInt(e.args.tokenId));
+      if (ids.length > 0) {
+        const { buildVoterTree } = await import("../utils/merkleTree");
+        const tree = await buildVoterTree(ids);
+        const onChainRoot = BigInt(st.root);
+        setIsOutOfSync(tree.root !== onChainRoot);
+      }
     } catch (e) { log("Load error: " + e.message, "error"); }
     setLoading(false);
   }
@@ -78,6 +90,20 @@ export default function AdminDashboard({ provider, signer, walletAddr, onBack })
       const tx = await zkvote.endVoting();
       await tx.wait();
       log("✓ Election ended!", "ok");
+      await loadState();
+    } catch (e) { log("Error: " + e.message, "error"); }
+  }
+
+  async function updateRoot() {
+    if (!signer || !merkleRootInput) return;
+    try {
+      log("Updating Merkle root mid-election...");
+      const zkvote = new ethers.Contract(network.ZKVote, ZKVOTE_ABI, signer);
+      const root = merkleRootInput.startsWith("0x") ? merkleRootInput : "0x" + merkleRootInput;
+      const tx = await zkvote.updateMerkleRoot(root);
+      log("Tx sent: " + tx.hash.slice(0, 18) + "...");
+      await tx.wait();
+      log("✓ Merkle root updated!", "ok");
       await loadState();
     } catch (e) { log("Error: " + e.message, "error"); }
   }
@@ -227,9 +253,16 @@ export default function AdminDashboard({ provider, signer, walletAddr, onBack })
                 <div className="admin-stats-grid">
                   {card("Status", status?.isOpen ? "🟢 OPEN" : "🔴 CLOSED", status?.isOpen ? "#10b981" : "#ef4444")}
                   {card("Total Votes", Number(status?.votes ?? 0).toLocaleString(), "#7c3aed")}
-                  {card("SBTs Issued", totalIssued, "#3b82f6")}
+                  {card("Total Issued", totalIssued, "#3b82f6")}
                   {card("Candidates", candidates.length, "#f59e0b")}
                 </div>
+
+                {isOutOfSync && (
+                  <div className="admin-warning" style={{ background: "rgba(245,158,11,0.15)", borderColor: "#f59e0b", color: "#f59e0b", marginTop: 20 }}>
+                    ⚠️ **Merkle Root Out of Sync!** New voters have been registered but not yet committed to the voting contract. 
+                    Go to **Voter Mgmt** and click **Sync & Calculate New Root**.
+                  </div>
+                )}
 
                 <div className="admin-info-grid">
                   <div className="admin-info-block">
@@ -344,16 +377,24 @@ export default function AdminDashboard({ provider, signer, walletAddr, onBack })
                 <h2 className="admin-section-title">⚡ Election Lifecycle</h2>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
                   <div className="admin-panel-box">
-                    <div className="admin-panel-title" style={{ color: "#10b981" }}>▶ Start Election</div>
+                    <div className="admin-panel-title" style={{ color: "#10b981" }}>▶ Start / Update Election</div>
                     <p style={{ fontSize: 12, color: "#64748b", marginBottom: 14 }}>
-                      Commit the Poseidon Merkle root of all registered SBT IDs before starting.
+                      Commit the Poseidon Merkle root of all registered SBT IDs. If the election is open and you add voters, you must Update Root.
                     </p>
                     <label className="admin-label">Merkle Root (hex)</label>
                     {inp(merkleRootInput, setMerkleRootInput, "0x16cdd367...", "#10b981")}
-                    <button className="btn btn-green btn-full" onClick={startVoting}
-                      disabled={!isAdmin || !merkleRootInput || status?.isOpen} style={{ marginTop: 10 }}>
-                      ▶ Start Voting
-                    </button>
+                    
+                    {!status?.isOpen ? (
+                      <button className="btn btn-green btn-full" onClick={startVoting}
+                        disabled={!isAdmin || !merkleRootInput} style={{ marginTop: 10 }}>
+                        ▶ Start Voting
+                      </button>
+                    ) : (
+                      <button className="btn btn-green btn-full" onClick={updateRoot}
+                        disabled={!isAdmin || !merkleRootInput} style={{ marginTop: 10, background: "#3b82f6", borderColor: "#2563eb" }}>
+                        🔄 Update Root Mid-Election
+                      </button>
+                    )}
                   </div>
 
                   <div className="admin-panel-box">

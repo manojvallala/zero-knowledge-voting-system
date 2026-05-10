@@ -83,6 +83,7 @@ export default function App() {
 
   const network = DEPLOYMENTS.contracts;
   const isAdmin =
+    walletAddr?.toLowerCase() === DEPLOYMENTS.admin?.toLowerCase() ||
     walletAddr?.toLowerCase() === DEPLOYMENTS.deployer?.toLowerCase();
 
   const loadCandidates = useCallback(async (voteContract) => {

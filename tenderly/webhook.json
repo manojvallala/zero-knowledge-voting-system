@@ -1,0 +1,39 @@
+{
+  "name": "ZKVote v2 Anomaly Alerts",
+  "description": "Alerts for critical on-chain events in the ZKVote system.",
+  "events": [
+    {
+      "type": "event",
+      "contract": "ZKVote",
+      "event": "VoteCast",
+      "filters": {
+        "is_revert": true
+      },
+      "description": "Alert on reverted VoteCast (possible duplicate nullifier attack)"
+    },
+    {
+      "type": "function",
+      "contract": "ZKVote",
+      "function": "startVoting",
+      "description": "Alert on election start"
+    },
+    {
+      "type": "event",
+      "contract": "SoulboundToken",
+      "event": "NullifierRevoked",
+      "description": "Alert on nullifier revocation"
+    },
+    {
+      "type": "event",
+      "contract": "ZKVote",
+      "event": "Paused",
+      "description": "Emergency pause triggered"
+    }
+  ],
+  "destinations": [
+    {
+      "type": "webhook",
+      "url": "${{ TENDERLY_WEBHOOK_URL }}"
+    }
+  ]
+}
