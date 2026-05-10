@@ -6,7 +6,7 @@ import "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol";
 import "@openzeppelin/contracts-upgradeable/proxy/utils/UUPSUpgradeable.sol";
 import "@openzeppelin/contracts-upgradeable/access/AccessControlUpgradeable.sol";
 import "@openzeppelin/contracts-upgradeable/utils/PausableUpgradeable.sol";
-import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+import "@openzeppelin/contracts-upgradeable/utils/ReentrancyGuardUpgradeable.sol";
 
 /**
  * @title  ZKVote v2
@@ -103,7 +103,7 @@ contract ZKVote is
     UUPSUpgradeable,
     AccessControlUpgradeable,
     PausableUpgradeable,
-    ReentrancyGuard
+    ReentrancyGuardUpgradeable
 {
     // ── Role definitions ─────────────────────────────────────────────────────
     /// @notice IMPROVED: ADMIN_ROLE — set by Gnosis Safe + TimelockController.
@@ -233,6 +233,7 @@ contract ZKVote is
     ) external initializer {
         __AccessControl_init();
         __Pausable_init();
+        __ReentrancyGuard_init();
         // __ReentrancyGuard_init() is not needed for OZ v5 ReentrancyGuard
 
         verifier              = IPlonkVerifier(_verifier);

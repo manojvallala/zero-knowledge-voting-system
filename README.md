@@ -86,6 +86,23 @@ To deploy to the **Polygon Amoy** testnet:
 
 ---
 
+## 🧪 Testing & CI
+
+We use **Hardhat** and **Mocha/Chai** for unit testing. The system includes a comprehensive test suite that validates:
+- Upgradeability safety (UUPS).
+- Role-based access control permissions.
+- Merkle proof and nullifier verification.
+- Election lifecycle transitions.
+
+To run tests locally:
+```bash
+npx hardhat test
+```
+
+The project is integrated with **GitHub Actions** for Continuous Integration (CI). Every push to `main` triggers an automated build and test run to ensure stability.
+
+---
+
 ## 📜 License
 
 Distributed under the **MIT License**. See `LICENSE` for more information.
